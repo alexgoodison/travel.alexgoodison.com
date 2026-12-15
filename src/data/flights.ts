@@ -105,6 +105,7 @@ const flights: Record<string, Flight[]> = {
     new Flight("Shannon", "London Heathrow", airlines.AerLingus),
     new Flight("London Gatwick", "Amsterdam", airlines.EasyJet),
     new Flight("Amsterdam", "Dublin", airlines.AerLingus),
+    new Flight("Dublin", "London Gatwick", airlines.Ryanair),
   ],
 };
 
