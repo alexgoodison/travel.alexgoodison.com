@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import MapProvider from "@/lib/mapbox/provider";
 import { useMap } from "@/context/map-context";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LocateFixed } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -45,6 +45,8 @@ export default function GamePage() {
     continents: Record<string, string>;
     codes: string[];
   } | null>(null);
+  // Goes up on each press, telling the map to fly back to the country
+  const [recentreCount, setRecentreCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -307,6 +309,17 @@ export default function GamePage() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
+          <button
+            type="button"
+            // Leave focus where it is, so typing can carry on
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setRecentreCount((count) => count + 1)}
+            aria-label="Recentre on the country"
+            title="Recentre on the country"
+            className="flex size-9 max-md:size-11 cursor-pointer items-center justify-center rounded-lg bg-black/40 backdrop-blur-sm border border-white/20 text-white/80 outline-none transition-colors hover:text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/50"
+          >
+            <LocateFixed className="h-4 w-4" />
+          </button>
           <Select
             value={selectedContinent}
             onValueChange={setSelectedContinent}
@@ -403,6 +416,7 @@ export default function GamePage() {
             countryCoordinates={countryData?.coordinates || null}
             guessedCountries={guessedCountries}
             wrongGuessedCountries={wrongGuessedCountries}
+            recentreCount={recentreCount}
           />
         </MapProvider>
       )}
@@ -488,13 +502,31 @@ function GameMap({
   countryCoordinates,
   guessedCountries,
   wrongGuessedCountries,
+  recentreCount,
 }: {
   currentCountry: string | null;
   countryCoordinates: Record<string, [number, number]> | null;
   guessedCountries: Set<string>;
   wrongGuessedCountries: Set<string>;
+  recentreCount: number;
 }) {
   const { map } = useMap();
+
+  useEffect(() => {
+    if (!map || recentreCount === 0 || !currentCountry) return;
+    const coords = countryCoordinates?.[currentCountry];
+    if (!coords) return;
+
+    map.flyTo({
+      center: coords,
+      zoom: 4,
+      pitch: 45,
+      bearing: 0,
+      duration: 1200,
+    });
+    // Only a press should recentre; new questions fly there on their own
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recentreCount]);
 
   useEffect(() => {
     if (!map) return;
