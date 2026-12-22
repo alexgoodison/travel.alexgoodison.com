@@ -64,7 +64,7 @@ export default function ScratchMapCounter({ active }: ScratchMapCounterProps) {
 
   return (
     <div
-      className={`pointer-events-none transition-all duration-500 ease-out ${
+      className={`pointer-events-none max-md:fixed max-md:inset-x-3 max-md:bottom-10 transition-all duration-500 ease-out ${
         visible ? "translate-x-0 opacity-100" : "translate-x-4 opacity-0"
       }`}
     >
@@ -102,32 +102,32 @@ export default function ScratchMapCounter({ active }: ScratchMapCounterProps) {
           aria-label={`${VISITED_COUNT} of ${TOTAL_COUNTRIES} countries visited, ${
             listOpen ? "hide" : "show"
           } list`}
-          className="group pointer-events-auto flex w-full cursor-pointer items-center justify-between px-6 pt-4 pb-3 text-left outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/10"
+          className="group pointer-events-auto block w-full cursor-pointer px-6 pt-4 pb-5 text-left outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/10"
         >
-          <span
-            className="text-5xl leading-none tracking-tight text-white tabular-nums"
-            style={{ fontFamily: "var(--font-space-mono), monospace" }}
-          >
-            <span>{displayCount}</span>
-            <span className="mx-2 text-3xl text-white/35">/</span>
-            <span className="text-3xl text-white/55">{TOTAL_COUNTRIES}</span>
+          <span className="flex items-center justify-between">
+            <span
+              className="text-5xl leading-none tracking-tight text-white tabular-nums"
+              style={{ fontFamily: "var(--font-space-mono), monospace" }}
+            >
+              <span>{displayCount}</span>
+              <span className="mx-2 text-3xl text-white/35">/</span>
+              <span className="text-3xl text-white/55">{TOTAL_COUNTRIES}</span>
+            </span>
+            <ChevronDown
+              className={`h-5 w-5 text-white/50 transition group-hover:text-white ${
+                listOpen ? "rotate-180" : ""
+              }`}
+            />
           </span>
-          <ChevronDown
-            className={`h-5 w-5 text-white/50 transition group-hover:text-white ${
-              listOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
 
-        {/* Progress bar */}
-        <div className="px-6 pb-5">
-          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-white/80 transition-[width] duration-100 ease-out"
+          {/* Progress bar */}
+          <span className="mt-3 block h-2 w-full rounded-full bg-white/10 overflow-hidden">
+            <span
+              className="block h-full rounded-full bg-white/80 transition-[width] duration-100 ease-out"
               style={{ width: `${percent}%` }}
             />
-          </div>
-        </div>
+          </span>
+        </button>
 
         {/* Visited countries list */}
         {listOpen && (

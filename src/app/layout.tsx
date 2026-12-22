@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Space_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -16,6 +16,14 @@ const spaceMono = Space_Mono({
 export const metadata: Metadata = {
   title: "alex:travel",
   description: "where and when?",
+};
+
+// Shrink the page when the on-screen keyboard opens, so the game's answer box
+// stays above it
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({

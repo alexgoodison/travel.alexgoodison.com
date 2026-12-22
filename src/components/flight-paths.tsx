@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMap } from "@/context/map-context";
 import * as turf from "@turf/turf";
 import flightsData from "@/data/flights";
+import { isPhone } from "@/lib/is-phone";
 import { flightKey } from "@/components/flight-list";
 
 type ViewMode = "gallery" | "scratch-map" | "flights";
@@ -23,7 +24,7 @@ export default function FlightPaths({
   selectedKey,
   onHoverChange,
 }: FlightPathsProps) {
-  const { map } = useMap();
+  const { map, loaded } = useMap();
   const [tooltip, setTooltip] = useState<{
     show: boolean;
     routes: { origin: string; destination: string }[];
@@ -38,7 +39,7 @@ export default function FlightPaths({
 
   useEffect(() => {
     if (!map || viewMode !== "flights") {
-      if (map && map.isStyleLoaded && map.isStyleLoaded()) {
+      if (map && loaded) {
         try {
           if (map.getLayer("flight-paths-hover")) {
             map.removeLayer("flight-paths-hover");
@@ -65,12 +66,9 @@ export default function FlightPaths({
       return;
     }
 
-    if (!map.isStyleLoaded()) {
-      map.once("load", () => {
-        addFlightPaths();
-      });
-      return;
-    }
+    // Re-runs when the map loads. isStyleLoaded() is also false while tiles are
+    // loading, so it can't be used to tell whether layers can be added.
+    if (!loaded) return;
 
     const addFlightPaths = () => {
       try {
@@ -353,7 +351,7 @@ export default function FlightPaths({
     addFlightPaths();
 
     return () => {
-      if (map && map.isStyleLoaded && map.isStyleLoaded()) {
+      if (map && loaded) {
         try {
           // Remove event listeners
           const handlers = (map as any)._flightPathHandlers;
@@ -396,7 +394,7 @@ export default function FlightPaths({
         y: 0,
       });
     };
-  }, [map, viewMode, selectedYear]);
+  }, [map, loaded, viewMode, selectedYear]);
 
   // Update the highlight layer when hovered/selected route changes
   useEffect(() => {
@@ -436,9 +434,23 @@ export default function FlightPaths({
       Math.max(origin[1], destination[1]),
     ];
 
+    // On phones the flight panel sits below the map instead of beside it
+    let padding = { top: 120, bottom: 120, left: 120, right: 360 };
+    if (isPhone()) {
+      const height = map.getContainer().clientHeight;
+      const panel =
+        document.getElementById("flight-panel")?.offsetHeight ?? 0;
+      padding = {
+        top: Math.min(130, height * 0.25),
+        bottom: Math.min(panel + 60, height * 0.55),
+        left: 40,
+        right: 40,
+      };
+    }
+
     try {
       map.fitBounds([sw, ne], {
-        padding: { top: 120, bottom: 120, left: 120, right: 360 },
+        padding,
         maxZoom: 5,
         duration: 1400,
       });
@@ -455,7 +467,11 @@ export default function FlightPaths({
           style={{
             left: `${tooltip.x + 10}px`,
             top: `${tooltip.y - 10}px`,
-            transform: "translateY(-100%)",
+            // Open towards the middle so it can't run off the screen edge
+            transform:
+              tooltip.x > window.innerWidth / 2
+                ? "translate(calc(-100% - 20px), -100%)"
+                : "translateY(-100%)",
           }}
         >
           {tooltip.routes.map((route, index) => (

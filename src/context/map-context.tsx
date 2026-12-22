@@ -5,6 +5,8 @@ import type mapboxgl from "mapbox-gl";
 
 interface MapContextType {
   map: mapboxgl.Map | null;
+  /** True once the initial style has loaded, so layers can be added */
+  loaded: boolean;
 }
 
 export const MapContext = createContext<MapContextType | null>(null);

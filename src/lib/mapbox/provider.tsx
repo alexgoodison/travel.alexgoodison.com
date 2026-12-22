@@ -12,13 +12,16 @@ type MapProviderProps = {
     latitude: number;
     zoom: number;
     pitch?: number;
+    minZoom?: number;
   };
+  initialProjection?: "globe" | "mercator";
   children?: React.ReactNode;
 };
 
 export default function MapProvider({
   mapContainerRef,
   initialViewState,
+  initialProjection = "globe",
   children,
 }: MapProviderProps) {
   const mapRef = useRef<mapboxgl.Map | null>(null);
@@ -48,10 +51,10 @@ export default function MapProvider({
       center: [initialViewState.longitude, initialViewState.latitude],
       zoom: initialViewState.zoom,
       pitch: initialViewState.pitch ?? 0,
-      minZoom: 2.5,
+      minZoom: initialViewState.minZoom ?? 2.5,
       attributionControl: false,
       logoPosition: "bottom-right",
-      projection: "globe",
+      projection: initialProjection,
     });
 
     mapRef.current = mapInstance;
@@ -72,7 +75,7 @@ export default function MapProvider({
   }, [mapContainerRef]);
 
   return (
-    <MapContext.Provider value={{ map }}>
+    <MapContext.Provider value={{ map, loaded }}>
       {children}
       {!loaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-1000">

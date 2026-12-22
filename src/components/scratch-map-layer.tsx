@@ -12,12 +12,12 @@ type ScratchMapLayerProps = {
 };
 
 export default function ScratchMapLayer({ viewMode }: ScratchMapLayerProps) {
-  const { map } = useMap();
+  const { map, loaded } = useMap();
 
   useEffect(() => {
     if (!map || viewMode !== "scratch-map") {
       // Remove layer and source if not in scratch-map mode
-      if (map && map.isStyleLoaded && map.isStyleLoaded()) {
+      if (map && loaded) {
         try {
           if (map.getLayer("country-highlight-border")) {
             map.removeLayer("country-highlight-border");
@@ -35,12 +35,9 @@ export default function ScratchMapLayer({ viewMode }: ScratchMapLayerProps) {
       return;
     }
 
-    if (!map.isStyleLoaded()) {
-      map.once("load", () => {
-        addCountryLayer();
-      });
-      return;
-    }
+    // Re-runs when the map loads. isStyleLoaded() is also false while tiles are
+    // loading, so it can't be used to tell whether layers can be added.
+    if (!loaded) return;
 
     const addCountryLayer = () => {
       try {
@@ -96,7 +93,7 @@ export default function ScratchMapLayer({ viewMode }: ScratchMapLayerProps) {
     addCountryLayer();
 
     return () => {
-      if (map && map.isStyleLoaded && map.isStyleLoaded()) {
+      if (map && loaded) {
         try {
           if (map.getLayer("country-highlight-border")) {
             map.removeLayer("country-highlight-border");
@@ -112,7 +109,7 @@ export default function ScratchMapLayer({ viewMode }: ScratchMapLayerProps) {
         }
       }
     };
-  }, [map, viewMode]);
+  }, [map, loaded, viewMode]);
 
   return null;
 }

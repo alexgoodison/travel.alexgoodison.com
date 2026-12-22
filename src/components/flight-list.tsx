@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plane } from "lucide-react";
+import { ChevronDown, Plane } from "lucide-react";
 import flightsData from "@/data/flights";
 
 type Flight = {
@@ -71,6 +71,8 @@ export default function FlightList({
     );
   }, [flights]);
 
+  // Only collapsible on phones, where the panel covers the map
+  const [collapsed, setCollapsed] = useState(false);
   const [displayKm, setDisplayKm] = useState(0);
 
   useEffect(() => {
@@ -94,7 +96,10 @@ export default function FlightList({
   if (!active) return null;
 
   return (
-    <div className="pointer-events-auto absolute top-6 right-6 z-10 w-[300px]">
+    <div
+      id="flight-panel"
+      className="pointer-events-auto absolute z-10 max-md:inset-x-3 max-md:bottom-10 md:top-6 md:right-6 md:w-[300px]"
+    >
       <div className="bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between gap-6 px-5 pt-4 pb-3">
@@ -105,12 +110,27 @@ export default function FlightList({
             <Plane className="h-3.5 w-3.5 -rotate-45" />
             Itinerary {selectedYear}
           </div>
-          <span
-            className="text-xs tracking-[0.12em] text-white/45 tabular-nums"
-            style={monoFont}
-          >
-            {flights.length}
-          </span>
+          <div className="flex items-center gap-1">
+            <span
+              className="text-xs tracking-[0.12em] text-white/45 tabular-nums"
+              style={monoFont}
+            >
+              {flights.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCollapsed((value) => !value)}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? "Show flights" : "Hide flights"}
+              className="md:hidden -my-3 -mr-3 flex size-11 items-center justify-center text-white/60"
+            >
+              <ChevronDown
+                className={`h-5 w-5 transition-transform ${
+                  collapsed ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </div>
         </div>
 
         {/* Perforated divider with notches */}
@@ -129,7 +149,11 @@ export default function FlightList({
             No flights logged
           </div>
         ) : (
-          <ul className="max-h-[50vh] overflow-y-auto px-3 py-3 flex flex-col gap-1">
+          <ul
+            className={`max-h-[50vh] max-md:max-h-[28dvh] overflow-y-auto overscroll-contain px-3 py-3 flex flex-col gap-1 ${
+              collapsed ? "max-md:hidden" : ""
+            }`}
+          >
             {flights.map((flight, index) => {
               const color = flight.upcoming ? "#f59e0b" : "#3b82f6";
               const key = flightKey(flight, index);
@@ -140,8 +164,11 @@ export default function FlightList({
                   className={`relative flex gap-3 rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
                     isActive ? "bg-white/15" : "hover:bg-white/10"
                   }`}
-                  onMouseEnter={() => onHover(key)}
-                  onMouseLeave={() => onHover(null)}
+                  onPointerEnter={(e) => {
+                    // Touch has no hover, so it would stay highlighted
+                    if (e.pointerType === "mouse") onHover(key);
+                  }}
+                  onPointerLeave={() => onHover(null)}
                   onClick={() => onSelect(key)}
                 >
                   {/* Timeline rail */}

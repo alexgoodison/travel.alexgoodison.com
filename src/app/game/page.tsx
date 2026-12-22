@@ -253,15 +253,16 @@ export default function GamePage() {
   };
 
   return (
-    <div className="w-screen h-screen relative overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 h-1/3 z-10 pointer-events-auto">
-        <div className="p-6 flex items-center gap-4">
+    <div className="w-full h-dvh relative overflow-hidden">
+      <div className="absolute top-0 left-0 right-0 z-10 pointer-events-none">
+        <div className="p-3 md:p-6 flex flex-wrap items-center gap-2 md:gap-4 *:pointer-events-auto">
           <button
             onClick={() => router.push("/")}
-            className="h-9 px-2 py-1 bg-black/40 backdrop-blur-sm border border-white/20 rounded-md text-white/80 hover:text-white hover:bg-white/20 transition-colors text-sm font-medium flex items-center gap-1.5"
+            aria-label="Go back"
+            className="h-9 max-md:size-11 max-md:justify-center px-2 py-1 bg-black/40 backdrop-blur-sm border border-white/20 rounded-md text-white/80 hover:text-white hover:bg-white/20 transition-colors text-sm font-medium flex items-center gap-1.5"
           >
             <ArrowLeft className="h-4 w-4" />
-            Go back
+            <span className="max-md:hidden">Go back</span>
           </button>
           <Tabs
             value={gameMode}
@@ -270,7 +271,7 @@ export default function GamePage() {
             }}
             className="w-auto"
           >
-            <TabsList className="bg-black/40 backdrop-blur-sm border border-white/20">
+            <TabsList className="max-md:h-11! bg-black/40 backdrop-blur-sm border border-white/20">
               <TabsTrigger
                 value="countries"
                 className="text-white/80 hover:text-white data-[state=active]:bg-white/20 data-[state=active]:text-white"
@@ -289,7 +290,7 @@ export default function GamePage() {
             value={selectedContinent}
             onValueChange={setSelectedContinent}
           >
-            <SelectTrigger className="h-9! w-[180px] bg-black/40! backdrop-blur-sm border-white/20! text-white/80 hover:text-white data-placeholder:text-white/80 px-2 py-1 [&_svg]:text-white/80">
+            <SelectTrigger className="h-9! max-md:h-11! w-[180px] bg-black/40! backdrop-blur-sm border-white/20! text-white/80 hover:text-white data-placeholder:text-white/80 px-2 py-1 [&_svg]:text-white/80">
               <SelectValue placeholder="Select continent" />
             </SelectTrigger>
             <SelectContent className="bg-black/40 backdrop-blur-sm border border-white/20">
@@ -337,7 +338,7 @@ export default function GamePage() {
               </SelectItem>
             </SelectContent>
           </Select>
-          <div className="text-white/80 text-sm">
+          <div className="text-white/80 text-sm max-md:flex max-md:h-11 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/20 max-md:bg-black/40 max-md:px-3 max-md:backdrop-blur-sm">
             Score: {score} | Round: {round}
           </div>
         </div>
@@ -387,7 +388,7 @@ export default function GamePage() {
 
       {/* Feedback card */}
       <div
-        className={`absolute bottom-32 left-1/2 transform -translate-x-1/2 z-3000 pointer-events-none transition-all duration-300 ${
+        className={`absolute bottom-40 left-1/2 w-max max-w-[calc(100vw-1.5rem)] transform -translate-x-1/2 z-3000 pointer-events-none transition-all duration-300 ${
           isCorrect !== null
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-4 pointer-events-none"
@@ -421,10 +422,10 @@ export default function GamePage() {
       </div>
 
       {/* Input form */}
-      <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-3000 pointer-events-auto">
+      <div className="absolute max-md:inset-x-3 max-md:bottom-10 md:bottom-6 md:left-1/2 md:-translate-x-1/2 z-3000 pointer-events-auto">
         <form
           onSubmit={handleSubmit}
-          className="bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg p-4 flex flex-col gap-3"
+          className="bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg p-3 md:p-4 flex flex-col gap-3"
         >
           {gameMode === "capitals" && currentCountry && countryData && (
             <div
@@ -434,7 +435,7 @@ export default function GamePage() {
               {countryData.names[currentCountry]}
             </div>
           )}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
             <input
               ref={inputRef}
               type="text"
@@ -445,7 +446,7 @@ export default function GamePage() {
                   ? "Enter capital city..."
                   : "Enter country name..."
               }
-              className="bg-transparent border border-white/20 rounded-md px-4 py-2 text-white placeholder:text-white/50 focus:outline-none focus:border-white/40 min-w-[300px]"
+              className="bg-transparent border border-white/20 rounded-md px-4 py-2 text-white placeholder:text-white/50 focus:outline-none focus:border-white/40 min-w-0 flex-1 md:min-w-[300px]"
               disabled={isCorrect === true}
               autoFocus
             />

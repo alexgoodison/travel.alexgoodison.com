@@ -5,7 +5,7 @@ import { useMap } from "@/context/map-context";
 import mapboxgl from "mapbox-gl";
 import { markersData } from "@/data/travel";
 import { cityToImages } from "@/data/city-images";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import ShuffleText from "@/components/shuffle-text";
 
 type ViewMode = "gallery" | "scratch-map" | "flights";
@@ -15,7 +15,7 @@ type LocationMarkersProps = {
 };
 
 export default function LocationMarkers({ viewMode }: LocationMarkersProps) {
-  const { map } = useMap();
+  const { map, loaded } = useMap();
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<{
     name: string;
@@ -25,7 +25,7 @@ export default function LocationMarkers({ viewMode }: LocationMarkersProps) {
   const [isCardVisible, setIsCardVisible] = useState(false);
 
   useEffect(() => {
-    if (!map) return;
+    if (!map || !loaded) return;
 
     const addMarkers = () => {
       // Only create markers if they don't exist yet
@@ -58,18 +58,13 @@ export default function LocationMarkers({ viewMode }: LocationMarkersProps) {
       markersRef.current = newMarkers;
     };
 
-    // Wait for map to be fully loaded
-    if (map.loaded()) {
-      addMarkers();
-    } else {
-      map.once("load", addMarkers);
-    }
+    addMarkers();
 
     return () => {
       // Only cleanup on unmount, not on viewMode change
       // Markers will be reused and visibility toggled instead
     };
-  }, [map]);
+  }, [map, loaded]);
 
   // Toggle marker visibility based on viewMode
   useEffect(() => {
@@ -83,7 +78,7 @@ export default function LocationMarkers({ viewMode }: LocationMarkersProps) {
         }
       }
     });
-  }, [viewMode]);
+  }, [viewMode, loaded]);
 
   // Reset image index and animate card when location changes
   useEffect(() => {
@@ -138,27 +133,35 @@ export default function LocationMarkers({ viewMode }: LocationMarkersProps) {
 
   return (
     <div
-      className={`fixed top-6 right-6 z-3000 pointer-events-auto transition-all duration-300 ${
+      className={`fixed max-md:inset-x-3 max-md:bottom-10 md:top-6 md:right-6 z-3000 pointer-events-auto transition-all duration-300 ${
         isCardVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"
       }`}
     >
       <div
         ref={cardRef}
-        className="bg-black/40 backdrop-blur-sm border border-white/20 rounded-2xl shadow-2xl w-[500px] max-w-[90vw] overflow-hidden"
+        className="bg-black/40 backdrop-blur-sm border border-white/20 rounded-2xl shadow-2xl relative md:w-[500px] overflow-hidden"
       >
+        <button
+          type="button"
+          onClick={() => setSelectedLocation(null)}
+          aria-label="Close"
+          className="absolute top-3 right-3 z-10 flex size-11 items-center justify-center rounded-full bg-black/50 text-white/80 transition-colors hover:text-white md:hidden"
+        >
+          <X className="h-5 w-5" />
+        </button>
         {currentImage ? (
           <img
             src={currentImage}
             alt={`${selectedLocation.name} ${currentImageIndex + 1}`}
-            className="w-full h-[400px] object-cover"
+            className="w-full h-[min(400px,45dvh)] object-cover"
           />
         ) : (
-          <div className="w-full h-[400px] bg-gray-50 border-b border-white/20 flex items-center justify-center">
+          <div className="w-full h-[min(400px,45dvh)] bg-gray-50 border-b border-white/20 flex items-center justify-center">
             <span className="text-gray-400 text-sm">No image available</span>
           </div>
         )}
-        <div className="flex items-center justify-between pl-6 pr-4 py-4">
-          <h2 className="text-3xl font-bold text-white uppercase">
+        <div className="flex items-center justify-between pl-4 pr-2 py-2 md:pl-6 md:pr-4 md:py-4">
+          <h2 className="text-2xl md:text-3xl font-bold text-white uppercase">
             <ShuffleText
               text={selectedLocation.name}
               style={{ fontFamily: "var(--font-space-mono), monospace" }}
@@ -169,14 +172,14 @@ export default function LocationMarkers({ viewMode }: LocationMarkersProps) {
               <button
                 onClick={handlePrevious}
                 disabled={!canGoLeft}
-                className="p-2 hover:bg-white/10 rounded-full transition-colors text-white/80 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                className="p-3 md:p-2 hover:bg-white/10 rounded-full transition-colors text-white/80 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 onClick={handleNext}
                 disabled={!canGoRight}
-                className="p-2 hover:bg-white/10 rounded-full transition-colors text-white/80 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                className="p-3 md:p-2 hover:bg-white/10 rounded-full transition-colors text-white/80 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
