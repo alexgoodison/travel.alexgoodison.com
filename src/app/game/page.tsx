@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import MapProvider from "@/lib/mapbox/provider";
 import { useMap } from "@/context/map-context";
@@ -13,7 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import AnswerInput from "@/components/answer-input";
 import { isFuzzyMatch } from "@/lib/fuzzy-match";
+import { normalizeName } from "@/lib/suggest";
 import { countryFilter } from "@/lib/mapbox/country-filter";
 
 export default function GamePage() {
@@ -45,6 +47,21 @@ export default function GamePage() {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Everything that could be asked in this mode and continent
+  const answerOptions = useMemo(() => {
+    if (!countryData) return [];
+    const answers =
+      gameMode === "capitals" ? countryData.capitals : countryData.names;
+    return countryData.codes
+      .filter(
+        (code) =>
+          answers[code] &&
+          (selectedContinent === "all" ||
+            countryData.continents[code] === selectedContinent),
+      )
+      .map((code) => answers[code]);
+  }, [countryData, gameMode, selectedContinent]);
 
   const continentNames: Record<string, string> = {
     all: "All Continents",
@@ -210,7 +227,8 @@ export default function GamePage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentCountry || !countryData) return;
+    // Ignore repeat submits while the result is showing
+    if (!currentCountry || !countryData || isCorrect !== null) return;
 
     let correctAnswer: string;
     if (gameMode === "capitals") {
@@ -219,15 +237,18 @@ export default function GamePage() {
       correctAnswer = countryData.names[currentCountry];
     }
 
-    const normalizedUserAnswer = userAnswer.trim().toLowerCase();
-    const normalizedCorrectName = correctAnswer.toLowerCase();
-
-    // Use fuzzy matching (allows 1-2 character differences)
-    const correct = isFuzzyMatch(
-      normalizedUserAnswer,
-      normalizedCorrectName,
-      2,
+    const answer = normalizeName(userAnswer);
+    const expected = normalizeName(correctAnswer);
+    const allAnswers = Object.values(
+      gameMode === "capitals" ? countryData.capitals : countryData.names,
     );
+
+    // Allow a couple of typos, but not another real answer that happens to be
+    // spelled similarly (Iran and Iraq, Austria and Australia)
+    const correct =
+      answer === expected ||
+      (!allAnswers.some((name) => normalizeName(name) === answer) &&
+        isFuzzyMatch(answer, expected, 2));
     setIsCorrect(correct);
 
     if (correct) {
@@ -425,7 +446,7 @@ export default function GamePage() {
       <div className="absolute max-md:inset-x-3 max-md:bottom-10 md:bottom-6 md:left-1/2 md:-translate-x-1/2 z-3000 pointer-events-auto">
         <form
           onSubmit={handleSubmit}
-          className="bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg p-3 md:p-4 flex flex-col gap-3"
+          className="relative bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg p-3 md:p-4 flex flex-col gap-3"
         >
           {gameMode === "capitals" && currentCountry && countryData && (
             <div
@@ -436,23 +457,21 @@ export default function GamePage() {
             </div>
           )}
           <div className="flex items-center gap-2 md:gap-4">
-            <input
-              ref={inputRef}
-              type="text"
+            <AnswerInput
+              inputRef={inputRef}
               value={userAnswer}
-              onChange={(e) => setUserAnswer(e.target.value)}
+              onChange={setUserAnswer}
+              options={answerOptions}
               placeholder={
                 gameMode === "capitals"
                   ? "Enter capital city..."
                   : "Enter country name..."
               }
-              className="bg-transparent border border-white/20 rounded-md px-4 py-2 text-white placeholder:text-white/50 focus:outline-none focus:border-white/40 min-w-0 flex-1 md:min-w-[300px]"
               disabled={isCorrect === true}
-              autoFocus
             />
             <button
               type="submit"
-              disabled={!userAnswer || isCorrect === true}
+              disabled={!userAnswer || isCorrect !== null}
               className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Submit
