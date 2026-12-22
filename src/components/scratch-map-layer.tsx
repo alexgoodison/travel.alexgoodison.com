@@ -1,115 +1,49 @@
 "use client";
 
 import { useEffect } from "react";
+import type mapboxgl from "mapbox-gl";
 import { useMap } from "@/context/map-context";
 import visitedCountries from "@/data/visited-countries.json";
-import { countryFilter } from "@/lib/mapbox/country-filter";
+import { useCountryLayer } from "@/lib/mapbox/use-country-layer";
+import { themeColor, useTheme } from "@/lib/theme";
 
-type ViewMode = "gallery" | "scratch-map" | "flights";
-
-type ScratchMapLayerProps = {
-  viewMode: ViewMode;
-};
-
-export default function ScratchMapLayer({ viewMode }: ScratchMapLayerProps) {
+/** Fills in the visited countries */
+export default function ScratchMapLayer() {
   const { map, loaded } = useMap();
+  const theme = useTheme();
 
+  useCountryLayer({
+    id: "visited-countries",
+    codes: visitedCountries,
+    fill: "accent",
+    line: "bg",
+    lineWidth: 0.75,
+  });
+
+  // Swap the label colours over the filled countries, so they stay readable
   useEffect(() => {
-    if (!map || viewMode !== "scratch-map") {
-      // Remove layer and source if not in scratch-map mode
-      if (map && loaded) {
-        try {
-          if (map.getLayer("country-highlight-border")) {
-            map.removeLayer("country-highlight-border");
-          }
-          if (map.getLayer("country-highlight")) {
-            map.removeLayer("country-highlight");
-          }
-          if (map.getSource("countries")) {
-            map.removeSource("countries");
-          }
-        } catch (e) {
-          console.warn("Error removing country highlight layer:", e);
-        }
-      }
-      return;
-    }
+    if (!map || !loaded || !map.getLayer("country-label")) return;
+    const pick = (visited: string, other: string) =>
+      [
+        "case",
+        ["in", ["get", "iso_3166_1"], ["literal", visitedCountries]],
+        themeColor(visited),
+        themeColor(other),
+      ] as mapboxgl.ExpressionSpecification;
 
-    // Re-runs when the map loads. isStyleLoaded() is also false while tiles are
-    // loading, so it can't be used to tell whether layers can be added.
-    if (!loaded) return;
-
-    const addCountryLayer = () => {
-      try {
-        // Remove existing layers if they exist
-        if (map.getLayer("country-highlight-border")) {
-          map.removeLayer("country-highlight-border");
-        }
-        if (map.getLayer("country-highlight")) {
-          map.removeLayer("country-highlight");
-        }
-        if (map.getSource("countries")) {
-          map.removeSource("countries");
-        }
-
-        map.addSource("countries", {
-          type: "vector",
-          url: "mapbox://mapbox.country-boundaries-v1",
-        });
-
-        const filter = countryFilter(visitedCountries);
-
-        // Add the fill layer
-        map.addLayer({
-          id: "country-highlight",
-          type: "fill",
-          source: "countries",
-          "source-layer": "country_boundaries",
-          filter: filter,
-          paint: {
-            "fill-color": "#243154",
-            "fill-opacity": 0.7,
-          },
-        });
-
-        // Add border layer for white borders
-        map.addLayer({
-          id: "country-highlight-border",
-          type: "line",
-          source: "countries",
-          "source-layer": "country_boundaries",
-          filter: filter,
-          paint: {
-            "line-color": "#ffffff",
-            "line-width": 0.9,
-            "line-opacity": 0.7,
-          },
-        });
-      } catch (e) {
-        console.warn("Error adding country highlight layer:", e);
-      }
-    };
-
-    addCountryLayer();
+    map.setPaintProperty("country-label", "text-color", pick("bg", "muted"));
+    map.setPaintProperty(
+      "country-label",
+      "text-halo-color",
+      pick("accent", "land"),
+    );
 
     return () => {
-      if (map && loaded) {
-        try {
-          if (map.getLayer("country-highlight-border")) {
-            map.removeLayer("country-highlight-border");
-          }
-          if (map.getLayer("country-highlight")) {
-            map.removeLayer("country-highlight");
-          }
-          if (map.getSource("countries")) {
-            map.removeSource("countries");
-          }
-        } catch (e) {
-          console.warn("Error cleaning up country highlight layer:", e);
-        }
-      }
+      if (!map.getStyle()) return;
+      map.setPaintProperty("country-label", "text-color", themeColor("muted"));
+      map.setPaintProperty("country-label", "text-halo-color", themeColor("land"));
     };
-  }, [map, loaded, viewMode]);
+  }, [map, loaded, theme]);
 
   return null;
 }

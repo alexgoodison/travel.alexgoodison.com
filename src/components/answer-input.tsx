@@ -85,7 +85,7 @@ export default function AnswerInput({
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        className="bg-transparent border border-white/20 rounded-md px-4 py-2 text-white placeholder:text-white/50 focus:outline-none focus:border-white/40 min-w-0 flex-1 md:min-w-[300px]"
+        className="h-11 min-w-0 flex-1 border border-tick bg-transparent px-3 font-serif text-lg placeholder:text-muted focus:border-accent focus:outline-none"
         disabled={disabled}
         autoFocus
       />
@@ -94,7 +94,7 @@ export default function AnswerInput({
           id={LIST_ID}
           role="listbox"
           aria-label="Suggestions"
-          className="absolute inset-x-0 bottom-full mb-2 overflow-hidden rounded-lg border border-white/20 bg-black/85 p-1"
+          className="absolute -inset-x-px bottom-full border bg-bg"
         >
           {suggestions.map((name, index) => (
             <li
@@ -106,8 +106,8 @@ export default function AnswerInput({
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => choose(name)}
-              className={`cursor-pointer rounded-md px-3 py-2.5 md:py-2 text-white ${
-                index === activeIndex ? "bg-white/15" : ""
+              className={`cursor-pointer border-b px-4 py-2.5 font-serif text-lg leading-snug last:border-b-0 wide:px-5 wide:py-2 ${
+                index === activeIndex ? "bg-raised text-accent" : ""
               }`}
             >
               {name}

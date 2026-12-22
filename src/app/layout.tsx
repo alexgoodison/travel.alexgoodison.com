@@ -1,16 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Space_Mono } from "next/font/google";
+import { DM_Mono, Instrument_Sans, Newsreader } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const serif = Newsreader({
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz"],
+  variable: "--font-newsreader",
 });
 
-const spaceMono = Space_Mono({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  variable: "--font-space-mono",
+const sans = Instrument_Sans({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-instrument",
+});
+
+const mono = DM_Mono({
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  variable: "--font-dm-mono",
 });
 
 export const metadata: Metadata = {
@@ -24,7 +30,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   interactiveWidget: "resizes-content",
+  colorScheme: "light dark",
 };
+
+// Runs before first paint so the saved theme never flashes
+const themeScript = `(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}
+if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+document.documentElement.dataset.theme=t})()`;
 
 export default function RootLayout({
   children,
@@ -32,8 +44,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${geistSans.className} ${spaceMono.variable}`}>{children}</body>
+    <html
+      lang="en"
+      data-theme="light"
+      className={`${serif.variable} ${sans.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {children}
+      </body>
     </html>
   );
 }

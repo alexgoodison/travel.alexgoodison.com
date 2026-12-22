@@ -1,27 +1,33 @@
 "use client";
 
 import { useMemo, useRef, useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import MapProvider from "@/lib/mapbox/provider";
-import { useMap } from "@/context/map-context";
-import { ArrowLeft, LocateFixed } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { LocateFixed } from "lucide-react";
 import AnswerInput from "@/components/answer-input";
+import SiteNav from "@/components/site-nav";
+import { useMap } from "@/context/map-context";
 import { isFuzzyMatch } from "@/lib/fuzzy-match";
+import MapProvider from "@/lib/mapbox/provider";
+import { useCountryLayer } from "@/lib/mapbox/use-country-layer";
 import { normalizeName } from "@/lib/suggest";
-import { countryFilter } from "@/lib/mapbox/country-filter";
+
+const CONTINENTS = {
+  all: "All continents",
+  AF: "Africa",
+  AS: "Asia",
+  EU: "Europe",
+  NA: "North America",
+  SA: "South America",
+  OC: "Oceania",
+};
+
+const MODES = [
+  { id: "countries", label: "Countries" },
+  { id: "capitals", label: "Capitals" },
+] as const;
 
 export default function GamePage() {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const router = useRouter();
   const [currentCountry, setCurrentCountry] = useState<string | null>(null);
   const [userAnswer, setUserAnswer] = useState("");
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
@@ -64,17 +70,6 @@ export default function GamePage() {
       )
       .map((code) => answers[code]);
   }, [countryData, gameMode, selectedContinent]);
-
-  const continentNames: Record<string, string> = {
-    all: "All Continents",
-    AF: "Africa",
-    AS: "Asia",
-    EU: "Europe",
-    NA: "North America",
-    SA: "South America",
-    OC: "Oceania",
-    AN: "Antarctica",
-  };
 
   // Load country data on mount
   useEffect(() => {
@@ -275,40 +270,86 @@ export default function GamePage() {
     }
   };
 
+  const countryName = currentCountry && countryData?.names[currentCountry];
+  const correctAnswer =
+    gameMode === "capitals"
+      ? currentCountry && countryData?.capitals[currentCountry]
+      : countryName;
+
   return (
-    <div className="w-full h-dvh relative overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 z-10 pointer-events-none">
-        <div className="p-3 md:p-6 flex flex-wrap items-center gap-2 md:gap-4 *:pointer-events-auto">
-          <button
-            onClick={() => router.push("/")}
-            aria-label="Go back"
-            className="h-9 max-md:size-11 max-md:justify-center px-2 py-1 bg-black/40 backdrop-blur-sm border border-white/20 rounded-md text-white/80 hover:text-white hover:bg-white/20 transition-colors text-sm font-medium flex items-center gap-1.5"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="max-md:hidden">Go back</span>
-          </button>
-          <Tabs
-            value={gameMode}
-            onValueChange={(value) => {
-              setGameMode(value as "countries" | "capitals");
-            }}
-            className="w-auto"
-          >
-            <TabsList className="max-md:h-11! bg-black/40 backdrop-blur-sm border border-white/20">
-              <TabsTrigger
-                value="countries"
-                className="text-white/80 hover:text-white data-[state=active]:bg-white/20 data-[state=active]:text-white"
+    <div className="flex h-dvh flex-col overflow-hidden wide:flex-row">
+      <SiteNav active="game" />
+
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b px-4 py-2 wide:px-6 wide:py-3">
+          <div role="group" aria-label="Guess" className="flex gap-4">
+            {MODES.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={gameMode === id}
+                onClick={() => setGameMode(id)}
+                className="border-b border-transparent py-1.5 font-medium text-muted hover:text-accent aria-pressed:border-current aria-pressed:text-accent"
               >
-                Countries
-              </TabsTrigger>
-              <TabsTrigger
-                value="capitals"
-                className="text-white/80 hover:text-white data-[state=active]:bg-white/20 data-[state=active]:text-white"
+                {label}
+              </button>
+            ))}
+          </div>
+          <select
+            aria-label="Continent"
+            value={selectedContinent}
+            onChange={(e) => setSelectedContinent(e.target.value)}
+            className="select"
+          >
+            {Object.entries(CONTINENTS).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <div
+            id="map-container"
+            ref={mapContainerRef}
+            className="absolute! inset-0"
+          />
+          {loading ? (
+            <div className="label absolute inset-0 z-20 flex items-center justify-center bg-bg">
+              Loading countries…
+            </div>
+          ) : error ? (
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-bg p-6 text-center">
+              <p className="font-serif text-lg">{error}</p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="border border-ink px-3 py-1.5 font-medium hover:border-accent hover:text-accent"
               >
-                Capitals
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+                Reload
+              </button>
+            </div>
+          ) : (
+            <MapProvider
+              mapContainerRef={mapContainerRef}
+              initialViewState={{
+                longitude: 4,
+                latitude: 60,
+                zoom: 3.3,
+                pitch: 45,
+              }}
+            >
+              <GameMap
+                currentCountry={currentCountry}
+                countryCoordinates={countryData?.coordinates || null}
+                guessedCountries={guessedCountries}
+                wrongGuessedCountries={wrongGuessedCountries}
+                recentreCount={recentreCount}
+              />
+            </MapProvider>
+          )}
+
           <button
             type="button"
             // Leave focus where it is, so typing can carry on
@@ -316,183 +357,55 @@ export default function GamePage() {
             onClick={() => setRecentreCount((count) => count + 1)}
             aria-label="Recentre on the country"
             title="Recentre on the country"
-            className="flex size-9 max-md:size-11 cursor-pointer items-center justify-center rounded-lg bg-black/40 backdrop-blur-sm border border-white/20 text-white/80 outline-none transition-colors hover:text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/50"
+            className="icon-button absolute top-3 right-3 z-10 border bg-bg wide:top-4 wide:right-4"
           >
-            <LocateFixed className="h-4 w-4" />
+            <LocateFixed />
           </button>
-          <Select
-            value={selectedContinent}
-            onValueChange={setSelectedContinent}
+
+          <form
+            onSubmit={handleSubmit}
+            className="absolute inset-x-0 bottom-0 z-10 border-t bg-bg p-4 wide:inset-x-auto wide:bottom-6 wide:left-1/2 wide:w-[26rem] wide:max-w-[calc(100%-3rem)] wide:-translate-x-1/2 wide:border wide:p-5"
           >
-            <SelectTrigger className="h-9! max-md:h-11! w-[180px] bg-black/40! backdrop-blur-sm border-white/20! text-white/80 hover:text-white data-placeholder:text-white/80 px-2 py-1 [&_svg]:text-white/80">
-              <SelectValue placeholder="Select continent" />
-            </SelectTrigger>
-            <SelectContent className="bg-black/40 backdrop-blur-sm border border-white/20">
-              <SelectItem
-                value="all"
-                className="text-white/80 hover:text-white hover:bg-white/20 focus:bg-white/20"
-              >
-                All Continents
-              </SelectItem>
-              <SelectItem
-                value="AF"
-                className="text-white/80 hover:text-white hover:bg-white/20 focus:bg-white/20"
-              >
-                Africa
-              </SelectItem>
-              <SelectItem
-                value="AS"
-                className="text-white/80 hover:text-white hover:bg-white/20 focus:bg-white/20"
-              >
-                Asia
-              </SelectItem>
-              <SelectItem
-                value="EU"
-                className="text-white/80 hover:text-white hover:bg-white/20 focus:bg-white/20"
-              >
-                Europe
-              </SelectItem>
-              <SelectItem
-                value="NA"
-                className="text-white/80 hover:text-white hover:bg-white/20 focus:bg-white/20"
-              >
-                North America
-              </SelectItem>
-              <SelectItem
-                value="SA"
-                className="text-white/80 hover:text-white hover:bg-white/20 focus:bg-white/20"
-              >
-                South America
-              </SelectItem>
-              <SelectItem
-                value="OC"
-                className="text-white/80 hover:text-white hover:bg-white/20 focus:bg-white/20"
-              >
-                Oceania
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <div className="text-white/80 text-sm max-md:flex max-md:h-11 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/20 max-md:bg-black/40 max-md:px-3 max-md:backdrop-blur-sm">
-            Score: {score} | Round: {round}
-          </div>
-        </div>
-      </div>
-
-      <div
-        id="map-container"
-        ref={mapContainerRef}
-        className="absolute inset-0 w-full h-full"
-      />
-      {loading ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-1000">
-          <div className="text-lg font-medium text-white">
-            Loading countries...
-          </div>
-        </div>
-      ) : error ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-1000">
-          <div className="text-center">
-            <div className="text-lg font-medium text-red-400 mb-2">{error}</div>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-md transition-colors"
-            >
-              Reload
-            </button>
-          </div>
-        </div>
-      ) : (
-        <MapProvider
-          mapContainerRef={mapContainerRef}
-          initialViewState={{
-            longitude: 4,
-            latitude: 60,
-            zoom: 3.3,
-            pitch: 45,
-          }}
-        >
-          <GameMap
-            currentCountry={currentCountry}
-            countryCoordinates={countryData?.coordinates || null}
-            guessedCountries={guessedCountries}
-            wrongGuessedCountries={wrongGuessedCountries}
-            recentreCount={recentreCount}
-          />
-        </MapProvider>
-      )}
-
-      {/* Feedback card */}
-      <div
-        className={`absolute bottom-40 left-1/2 w-max max-w-[calc(100vw-1.5rem)] transform -translate-x-1/2 z-3000 pointer-events-none transition-all duration-300 ${
-          isCorrect !== null
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 translate-y-4 pointer-events-none"
-        }`}
-      >
-        <div
-          className={`bg-black/40 backdrop-blur-sm border rounded-lg px-6 py-4 ${
-            isCorrect === true
-              ? "border-green-400/50"
-              : isCorrect === false
-                ? "border-red-400/50"
-                : "border-white/20"
-          }`}
-        >
-          {isCorrect === true && (
-            <div className="text-green-400 font-semibold text-lg text-center">
-              Correct!
+            <div className="flex items-baseline justify-between gap-4">
+              {/* Announces the result in place of the question */}
+              <p aria-live="polite" className="font-medium">
+                {isCorrect === true ? (
+                  <span className="text-good">Correct</span>
+                ) : isCorrect === false ? (
+                  <span className="text-bad">It’s {correctAnswer}</span>
+                ) : gameMode === "capitals" ? (
+                  <>Capital of {countryName}?</>
+                ) : (
+                  <>Which country is this?</>
+                )}
+              </p>
+              <span className="label shrink-0">
+                Round {round}, score {score}
+              </span>
             </div>
-          )}
-          {isCorrect === false && (
-            <div className="text-red-400 font-semibold text-lg text-center">
-              Wrong! The answer is{" "}
-              {currentCountry && countryData
-                ? gameMode === "capitals"
-                  ? countryData.capitals[currentCountry]
-                  : countryData.names[currentCountry]
-                : ""}
+            <div className="mt-3 flex gap-2">
+              <AnswerInput
+                inputRef={inputRef}
+                value={userAnswer}
+                onChange={setUserAnswer}
+                // No suggestions while the result is showing
+                options={isCorrect === null ? answerOptions : []}
+                placeholder={
+                  gameMode === "capitals" ? "Capital city" : "Country name"
+                }
+                disabled={isCorrect === true}
+              />
+              <button
+                type="submit"
+                disabled={!userAnswer || isCorrect !== null}
+                className="border border-ink bg-ink px-4 font-medium text-bg enabled:hover:border-accent enabled:hover:bg-accent disabled:border-line disabled:bg-raised disabled:text-muted"
+              >
+                Guess
+              </button>
             </div>
-          )}
+          </form>
         </div>
-      </div>
-
-      {/* Input form */}
-      <div className="absolute max-md:inset-x-3 max-md:bottom-10 md:bottom-6 md:left-1/2 md:-translate-x-1/2 z-3000 pointer-events-auto">
-        <form
-          onSubmit={handleSubmit}
-          className="relative bg-black/40 backdrop-blur-sm border border-white/20 rounded-lg p-3 md:p-4 flex flex-col gap-3"
-        >
-          {gameMode === "capitals" && currentCountry && countryData && (
-            <div
-              className="text-white/80 text-xl uppercase text-center font-semibold"
-              style={{ fontFamily: "var(--font-space-mono), monospace" }}
-            >
-              {countryData.names[currentCountry]}
-            </div>
-          )}
-          <div className="flex items-center gap-2 md:gap-4">
-            <AnswerInput
-              inputRef={inputRef}
-              value={userAnswer}
-              onChange={setUserAnswer}
-              options={answerOptions}
-              placeholder={
-                gameMode === "capitals"
-                  ? "Enter capital city..."
-                  : "Enter country name..."
-              }
-              disabled={isCorrect === true}
-            />
-            <button
-              type="submit"
-              disabled={!userAnswer || isCorrect !== null}
-              className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Submit
-            </button>
-          </div>
-        </form>
-      </div>
+      </main>
     </div>
   );
 }
@@ -510,299 +423,53 @@ function GameMap({
   wrongGuessedCountries: Set<string>;
   recentreCount: number;
 }) {
-  const { map } = useMap();
+  const { map, loaded } = useMap();
 
+  useCountryLayer({
+    id: "game-guessed",
+    codes: [...guessedCountries],
+    fill: "good",
+    fillOpacity: 0.6,
+    line: "good",
+  });
+  useCountryLayer({
+    id: "game-wrong",
+    codes: [...wrongGuessedCountries],
+    fill: "bad",
+    fillOpacity: 0.6,
+    line: "bad",
+  });
+  useCountryLayer({
+    id: "game-current",
+    codes: currentCountry ? [currentCountry] : [],
+    fill: "accent",
+    fillOpacity: 0.15,
+    line: "accent",
+    lineWidth: 2,
+  });
+
+  // Labels would give the answer away
   useEffect(() => {
-    if (!map || recentreCount === 0 || !currentCountry) return;
-    const coords = countryCoordinates?.[currentCountry];
-    if (!coords) return;
+    if (!map || !loaded) return;
+    for (const layer of map.getStyle()?.layers ?? []) {
+      if (layer.type === "symbol") {
+        map.setLayoutProperty(layer.id, "visibility", "none");
+      }
+    }
+  }, [map, loaded]);
 
+  // Fly to each new country, and back to it when recentre is pressed
+  useEffect(() => {
+    const coords = currentCountry && countryCoordinates?.[currentCountry];
+    if (!map || !loaded || !coords) return;
     map.flyTo({
       center: coords,
       zoom: 4,
       pitch: 45,
       bearing: 0,
-      duration: 1200,
+      duration: 1500,
     });
-    // Only a press should recentre; new questions fly there on their own
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recentreCount]);
-
-  useEffect(() => {
-    if (!map) return;
-
-    const hideLabels = () => {
-      try {
-        const style = map.getStyle();
-        if (!style || !style.layers) return;
-
-        style.layers.forEach((layer) => {
-          if (
-            layer.type === "symbol" &&
-            layer.id &&
-            (layer.id.includes("country") ||
-              layer.id.includes("place-label") ||
-              layer.id.includes("country-label"))
-          ) {
-            try {
-              map.setLayoutProperty(layer.id, "visibility", "none");
-            } catch (e) {
-              // Layer might not exist or already be hidden
-            }
-          }
-        });
-      } catch (e) {
-        console.warn("Error hiding labels:", e);
-      }
-    };
-
-    if (!map.isStyleLoaded()) {
-      map.once("load", () => {
-        hideLabels();
-      });
-    } else {
-      hideLabels();
-    }
-  }, [map]);
-
-  // Setup guessed countries fill layer
-  useEffect(() => {
-    if (!map) return;
-
-    const setupGuessedCountries = () => {
-      try {
-        // Remove existing guessed countries layers
-        if (map.getLayer("game-guessed-countries-fill")) {
-          map.removeLayer("game-guessed-countries-fill");
-        }
-        if (map.getLayer("game-guessed-countries-border")) {
-          map.removeLayer("game-guessed-countries-border");
-        }
-
-        if (guessedCountries.size === 0) return;
-
-        // Add source if not exists
-        if (!map.getSource("game-guessed-countries")) {
-          map.addSource("game-guessed-countries", {
-            type: "vector",
-            url: "mapbox://mapbox.country-boundaries-v1",
-          });
-        }
-
-        const guessedArray = Array.from(guessedCountries);
-        const filter = countryFilter(guessedArray);
-
-        // Add fill layer for guessed countries
-        map.addLayer({
-          id: "game-guessed-countries-fill",
-          type: "fill",
-          source: "game-guessed-countries",
-          "source-layer": "country_boundaries",
-          filter: filter,
-          paint: {
-            "fill-color": "#10b981", // Green
-            "fill-opacity": 0.6,
-          },
-        });
-
-        // Add border layer for guessed countries
-        map.addLayer({
-          id: "game-guessed-countries-border",
-          type: "line",
-          source: "game-guessed-countries",
-          "source-layer": "country_boundaries",
-          filter: filter,
-          paint: {
-            "line-color": "#10b981",
-            "line-width": 1,
-            "line-opacity": 0.8,
-          },
-        });
-      } catch (e) {
-        console.warn("Error setting up guessed countries:", e);
-      }
-    };
-
-    if (!map.isStyleLoaded()) {
-      map.once("load", () => {
-        setupGuessedCountries();
-      });
-    } else {
-      setupGuessedCountries();
-    }
-
-    return () => {
-      try {
-        if (map.getLayer("game-guessed-countries-fill")) {
-          map.removeLayer("game-guessed-countries-fill");
-        }
-        if (map.getLayer("game-guessed-countries-border")) {
-          map.removeLayer("game-guessed-countries-border");
-        }
-      } catch (e) {
-        console.warn("Error cleaning up guessed countries layers:", e);
-      }
-    };
-  }, [map, guessedCountries]);
-
-  // Setup wrong guessed countries fill layer
-  useEffect(() => {
-    if (!map) return;
-
-    const setupWrongGuessedCountries = () => {
-      try {
-        // Remove existing wrong guessed countries layers
-        if (map.getLayer("game-wrong-countries-fill")) {
-          map.removeLayer("game-wrong-countries-fill");
-        }
-        if (map.getLayer("game-wrong-countries-border")) {
-          map.removeLayer("game-wrong-countries-border");
-        }
-
-        if (wrongGuessedCountries.size === 0) return;
-
-        // Add source if not exists
-        if (!map.getSource("game-wrong-countries")) {
-          map.addSource("game-wrong-countries", {
-            type: "vector",
-            url: "mapbox://mapbox.country-boundaries-v1",
-          });
-        }
-
-        const wrongArray = Array.from(wrongGuessedCountries);
-        const filter = countryFilter(wrongArray);
-
-        // Add fill layer for wrong guessed countries
-        map.addLayer({
-          id: "game-wrong-countries-fill",
-          type: "fill",
-          source: "game-wrong-countries",
-          "source-layer": "country_boundaries",
-          filter: filter,
-          paint: {
-            "fill-color": "#ef4444", // Red
-            "fill-opacity": 0.6,
-          },
-        });
-
-        // Add border layer for wrong guessed countries
-        map.addLayer({
-          id: "game-wrong-countries-border",
-          type: "line",
-          source: "game-wrong-countries",
-          "source-layer": "country_boundaries",
-          filter: filter,
-          paint: {
-            "line-color": "#ef4444",
-            "line-width": 1,
-            "line-opacity": 0.8,
-          },
-        });
-      } catch (e) {
-        console.warn("Error setting up wrong guessed countries:", e);
-      }
-    };
-
-    if (!map.isStyleLoaded()) {
-      map.once("load", () => {
-        setupWrongGuessedCountries();
-      });
-    } else {
-      setupWrongGuessedCountries();
-    }
-
-    return () => {
-      try {
-        if (map.getLayer("game-wrong-countries-fill")) {
-          map.removeLayer("game-wrong-countries-fill");
-        }
-        if (map.getLayer("game-wrong-countries-border")) {
-          map.removeLayer("game-wrong-countries-border");
-        }
-      } catch (e) {
-        console.warn("Error cleaning up wrong guessed countries layers:", e);
-      }
-    };
-  }, [map, wrongGuessedCountries]);
-
-  useEffect(() => {
-    if (!map || !currentCountry) return;
-
-    const setupCountryHighlight = () => {
-      try {
-        // Remove existing layers
-        if (map.getLayer("game-country-border")) {
-          map.removeLayer("game-country-border");
-        }
-        if (map.getLayer("game-country-highlight")) {
-          map.removeLayer("game-country-highlight");
-        }
-        if (map.getSource("game-countries")) {
-          map.removeSource("game-countries");
-        }
-
-        // Add source
-        map.addSource("game-countries", {
-          type: "vector",
-          url: "mapbox://mapbox.country-boundaries-v1",
-        });
-
-        const filter = countryFilter([currentCountry]);
-
-        // Add border layer
-        map.addLayer({
-          id: "game-country-border",
-          type: "line",
-          source: "game-countries",
-          "source-layer": "country_boundaries",
-          filter: filter,
-          paint: {
-            "line-color": "#f59e0b",
-            "line-width": 1.5,
-            "line-opacity": 1,
-          },
-        });
-      } catch (e) {
-        console.warn("Error setting up country highlight:", e);
-      }
-    };
-
-    const focusOnCountry = () => {
-      if (!countryCoordinates) return;
-      const coords = countryCoordinates[currentCountry];
-      if (!coords) return;
-
-      map.flyTo({
-        center: coords,
-        zoom: 4,
-        duration: 2000,
-      });
-    };
-
-    if (!map.isStyleLoaded()) {
-      map.once("load", () => {
-        setupCountryHighlight();
-        focusOnCountry();
-      });
-      return;
-    }
-
-    setupCountryHighlight();
-    focusOnCountry();
-
-    return () => {
-      try {
-        if (map.getLayer("game-country-border")) {
-          map.removeLayer("game-country-border");
-        }
-        if (map.getSource("game-countries")) {
-          map.removeSource("game-countries");
-        }
-      } catch (e) {
-        console.warn("Error cleaning up game layers:", e);
-      }
-    };
-  }, [map, currentCountry]);
+  }, [map, loaded, currentCountry, countryCoordinates, recentreCount]);
 
   return null;
 }

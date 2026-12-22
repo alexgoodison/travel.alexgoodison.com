@@ -1,192 +1,134 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useMap } from "@/context/map-context";
 import mapboxgl from "mapbox-gl";
-import { markersData } from "@/data/travel";
+import { X } from "lucide-react";
+import Panel, { PANEL_ID } from "@/components/panel";
+import { useMap } from "@/context/map-context";
 import { cityToImages } from "@/data/city-images";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import ShuffleText from "@/components/shuffle-text";
-
-type ViewMode = "gallery" | "scratch-map" | "flights";
+import { markersData } from "@/data/travel";
+import { isCompact } from "@/lib/layout";
 
 type LocationMarkersProps = {
-  viewMode: ViewMode;
+  /** The city whose photos are open */
+  selected: string | null;
+  onSelect: (city: string | null) => void;
 };
 
-export default function LocationMarkers({ viewMode }: LocationMarkersProps) {
+export default function LocationMarkers({
+  selected,
+  onSelect,
+}: LocationMarkersProps) {
   const { map, loaded } = useMap();
-  const markersRef = useRef<mapboxgl.Marker[]>([]);
-  const [selectedLocation, setSelectedLocation] = useState<{
-    name: string;
-    images: string[];
-  } | null>(null);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isCardVisible, setIsCardVisible] = useState(false);
+  const [dots, setDots] = useState<Record<string, HTMLButtonElement>>({});
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!map || !loaded) return;
 
-    const addMarkers = () => {
-      // Only create markers if they don't exist yet
-      if (markersRef.current.length > 0) return;
-
-      // Create markers for each location using default Mapbox marker
-      const newMarkers: mapboxgl.Marker[] = [];
-      markersData.forEach((markerData) => {
-        const marker = new mapboxgl.Marker()
-          .setLngLat([markerData.lng, markerData.lat])
-          .addTo(map);
-
-        // Add click handler
-        const element = marker.getElement();
-        if (element) {
-          element.style.cursor = "pointer";
-          element.addEventListener("click", () => {
-            const images = cityToImages[markerData.text] || [];
-            setSelectedLocation({
-              name: markerData.text,
-              images,
-            });
-            setCurrentImageIndex(0);
-          });
-        }
-
-        newMarkers.push(marker);
+    const elements: Record<string, HTMLButtonElement> = {};
+    const markers = markersData.map(({ text, lng, lat }) => {
+      const element = document.createElement("button");
+      element.type = "button";
+      // Mapbox labels markers as images unless they already have a role
+      element.setAttribute("role", "button");
+      element.className = "map-dot";
+      element.ariaLabel = text;
+      element.addEventListener("click", (e) => {
+        // Otherwise it also counts as a click on the map, which closes the photos
+        e.stopPropagation();
+        onSelect(text);
       });
-
-      markersRef.current = newMarkers;
-    };
-
-    addMarkers();
-
-    return () => {
-      // Only cleanup on unmount, not on viewMode change
-      // Markers will be reused and visibility toggled instead
-    };
-  }, [map, loaded]);
-
-  // Toggle marker visibility based on viewMode
-  useEffect(() => {
-    markersRef.current.forEach((marker) => {
-      const element = marker.getElement();
-      if (element) {
-        if (viewMode === "gallery") {
-          element.style.display = "block";
-        } else if (viewMode === "flights" || viewMode === "scratch-map") {
-          element.style.display = "none";
-        }
-      }
+      elements[text] = element;
+      return new mapboxgl.Marker({ element }).setLngLat([lng, lat]).addTo(map);
     });
-  }, [viewMode, loaded]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDots(elements);
 
-  // Reset image index and animate card when location changes
-  useEffect(() => {
-    if (selectedLocation) {
-      setCurrentImageIndex(0);
-      setIsCardVisible(true);
-    } else {
-      setIsCardVisible(false);
-    }
-  }, [selectedLocation]);
-
-  // Handle click outside to close card
-  const cardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!selectedLocation || viewMode !== "gallery") return;
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (cardRef.current && !cardRef.current.contains(event.target as Node)) {
-        setSelectedLocation(null);
-      }
-    };
-
-    // Add event listener after a short delay to avoid immediate closure
-    const timeoutId = setTimeout(() => {
-      document.addEventListener("mousedown", handleClickOutside);
-    }, 100);
+    const close = () => onSelect(null);
+    map.on("click", close);
 
     return () => {
-      clearTimeout(timeoutId);
-      document.removeEventListener("mousedown", handleClickOutside);
+      map.off("click", close);
+      markers.forEach((marker) => marker.remove());
     };
-  }, [selectedLocation, viewMode]);
+  }, [map, loaded, onSelect]);
 
-  if (viewMode !== "gallery" || !selectedLocation) return null;
-
-  const currentImage = selectedLocation.images[currentImageIndex];
-  const hasImages = selectedLocation.images.length > 0;
-  const canGoLeft = currentImageIndex > 0;
-  const canGoRight = currentImageIndex < selectedLocation.images.length - 1;
-
-  const handlePrevious = () => {
-    if (canGoLeft) {
-      setCurrentImageIndex(currentImageIndex - 1);
+  useEffect(() => {
+    for (const [city, element] of Object.entries(dots)) {
+      element.ariaPressed = String(city === selected);
     }
-  };
+    scrollRef.current?.scrollTo({ top: 0, left: 0 });
+    if (!map || !selected) return;
 
-  const handleNext = () => {
-    if (canGoRight) {
-      setCurrentImageIndex(currentImageIndex + 1);
+    // Move the map only if the panel has opened over the dot
+    const panel = document.getElementById(PANEL_ID)?.getBoundingClientRect();
+    const dot = dots[selected]?.getBoundingClientRect();
+    const city = markersData.find(({ text }) => text === selected);
+    if (panel && dot && city) {
+      const compact = isCompact();
+      if (
+        compact
+          ? dot.bottom > panel.top
+          : dot.right > panel.left && dot.top < panel.bottom
+      ) {
+        map.easeTo({
+          center: [city.lng, city.lat],
+          offset: compact ? [0, -panel.height / 2] : [-panel.width / 2, 0],
+        });
+      }
     }
-  };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onSelect(null);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [map, dots, selected, onSelect]);
+
+  if (!selected) return null;
+  const images = cityToImages[selected] ?? [];
 
   return (
-    <div
-      className={`fixed max-md:inset-x-3 max-md:bottom-10 md:top-6 md:right-6 z-3000 pointer-events-auto transition-all duration-300 ${
-        isCardVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"
-      }`}
+    <Panel
+      title={selected}
+      actions={
+        <>
+          <span className="label">
+            {images.length} {images.length === 1 ? "photo" : "photos"}
+          </span>
+          <button
+            type="button"
+            onClick={() => onSelect(null)}
+            aria-label="Close photos"
+            className="icon-button"
+          >
+            <X />
+          </button>
+        </>
+      }
     >
+      {/* A strip to swipe through, or a column beside the map */}
       <div
-        ref={cardRef}
-        className="bg-black/40 backdrop-blur-sm border border-white/20 rounded-2xl shadow-2xl relative md:w-[500px] overflow-hidden"
+        ref={scrollRef}
+        tabIndex={0}
+        role="group"
+        aria-label={`Photos of ${selected}`}
+        className="flex min-h-0 snap-x gap-2 overflow-auto overscroll-contain px-5 pb-5 wide:snap-none wide:flex-col wide:gap-4"
       >
-        <button
-          type="button"
-          onClick={() => setSelectedLocation(null)}
-          aria-label="Close"
-          className="absolute top-3 right-3 z-10 flex size-11 items-center justify-center rounded-full bg-black/50 text-white/80 transition-colors hover:text-white md:hidden"
-        >
-          <X className="h-5 w-5" />
-        </button>
-        {currentImage ? (
+        {images.map((src, index) => (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={currentImage}
-            alt={`${selectedLocation.name} ${currentImageIndex + 1}`}
-            className="w-full h-[min(400px,45dvh)] object-cover"
+            key={src}
+            src={src}
+            alt={`${selected}, photo ${index + 1}`}
+            className="h-[28dvh] w-auto max-w-none snap-center border bg-raised wide:h-auto wide:w-full"
           />
-        ) : (
-          <div className="w-full h-[min(400px,45dvh)] bg-gray-50 border-b border-white/20 flex items-center justify-center">
-            <span className="text-gray-400 text-sm">No image available</span>
-          </div>
+        ))}
+        {images.length === 0 && (
+          <p className="font-serif text-lg text-muted">No photos yet.</p>
         )}
-        <div className="flex items-center justify-between pl-4 pr-2 py-2 md:pl-6 md:pr-4 md:py-4">
-          <h2 className="text-2xl md:text-3xl font-bold text-white uppercase">
-            <ShuffleText
-              text={selectedLocation.name}
-              style={{ fontFamily: "var(--font-space-mono), monospace" }}
-            />
-          </h2>
-          {hasImages && selectedLocation.images.length > 1 && (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handlePrevious}
-                disabled={!canGoLeft}
-                className="p-3 md:p-2 hover:bg-white/10 rounded-full transition-colors text-white/80 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                onClick={handleNext}
-                disabled={!canGoRight}
-                className="p-3 md:p-2 hover:bg-white/10 rounded-full transition-colors text-white/80 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
-          )}
-        </div>
       </div>
-    </div>
+    </Panel>
   );
 }

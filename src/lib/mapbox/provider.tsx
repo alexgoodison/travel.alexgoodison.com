@@ -4,6 +4,9 @@ import React, { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { MapContext } from "@/context/map-context";
+import { isCompact } from "@/lib/layout";
+import { applyMapTheme } from "@/lib/mapbox/map-theme";
+import { useTheme } from "@/lib/theme";
 
 type MapProviderProps = {
   mapContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -53,12 +56,16 @@ export default function MapProvider({
       pitch: initialViewState.pitch ?? 0,
       minZoom: initialViewState.minZoom ?? 2.5,
       attributionControl: false,
-      logoPosition: "bottom-right",
+      // Wherever the panels won't cover it
+      logoPosition: isCompact() ? "top-left" : "bottom-left",
       projection: initialProjection,
     });
 
     mapRef.current = mapInstance;
     setMap(mapInstance);
+
+    // Recolour before the first draw, so the original style never shows
+    mapInstance.once("style.load", () => applyMapTheme(mapInstance));
 
     mapInstance.on("load", () => {
       setLoaded(true);
@@ -76,12 +83,24 @@ export default function MapProvider({
 
   return (
     <MapContext.Provider value={{ map, loaded }}>
+      <MapTheme map={loaded ? map : null} />
       {children}
       {!loaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-1000">
-          <div className="text-lg font-medium">Loading map...</div>
+        <div className="label absolute inset-0 z-20 flex items-center justify-center bg-bg">
+          Loading map…
         </div>
       )}
     </MapContext.Provider>
   );
+}
+
+/** Rendered before the map's children, so their colours go on top of the theme */
+function MapTheme({ map }: { map: mapboxgl.Map | null }) {
+  const theme = useTheme();
+
+  useEffect(() => {
+    if (map) applyMapTheme(map);
+  }, [map, theme]);
+
+  return null;
 }

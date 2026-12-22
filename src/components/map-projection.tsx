@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useMap } from "@/context/map-context";
-import { isPhone } from "@/lib/is-phone";
+import { isCompact } from "@/lib/layout";
 
 export type Projection = "globe" | "mercator";
 
@@ -17,11 +17,11 @@ const PROJECTION_VIEWS = {
 };
 
 // Slightly wider view so Ireland to Sweden fits across a phone
-const PHONE_VIEW = { longitude: 5, zoom: 2.6 };
+const COMPACT_VIEW = { longitude: 5, zoom: 2.6 };
 
 export function getProjectionView(projection: Projection) {
   const view = PROJECTION_VIEWS[projection];
-  return isPhone() ? { ...view, ...PHONE_VIEW } : view;
+  return isCompact() ? { ...view, ...COMPACT_VIEW } : view;
 }
 
 export default function MapProjection({ projection }: MapProjectionProps) {

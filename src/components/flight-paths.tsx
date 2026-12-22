@@ -4,13 +4,12 @@ import { useEffect, useState } from "react";
 import { useMap } from "@/context/map-context";
 import * as turf from "@turf/turf";
 import flightsData from "@/data/flights";
-import { isPhone } from "@/lib/is-phone";
+import { PANEL_ID } from "@/components/panel";
+import { isCompact } from "@/lib/layout";
+import { themeColor, useTheme } from "@/lib/theme";
 import { flightKey } from "@/components/flight-list";
 
-type ViewMode = "gallery" | "scratch-map" | "flights";
-
 type FlightPathsProps = {
-  viewMode: ViewMode;
   selectedYear: string;
   hoveredKey: string | null;
   selectedKey: string | null;
@@ -18,13 +17,13 @@ type FlightPathsProps = {
 };
 
 export default function FlightPaths({
-  viewMode,
   selectedYear,
   hoveredKey,
   selectedKey,
   onHoverChange,
 }: FlightPathsProps) {
   const { map, loaded } = useMap();
+  const theme = useTheme();
   const [tooltip, setTooltip] = useState<{
     show: boolean;
     routes: { origin: string; destination: string }[];
@@ -38,37 +37,9 @@ export default function FlightPaths({
   });
 
   useEffect(() => {
-    if (!map || viewMode !== "flights") {
-      if (map && loaded) {
-        try {
-          if (map.getLayer("flight-paths-hover")) {
-            map.removeLayer("flight-paths-hover");
-          }
-          if (map.getLayer("flight-paths-highlight")) {
-            map.removeLayer("flight-paths-highlight");
-          }
-          if (map.getLayer("flight-paths")) {
-            map.removeLayer("flight-paths");
-          }
-          if (map.getSource("flight-paths")) {
-            map.removeSource("flight-paths");
-          }
-          if (map.getLayer("flight-path-points")) {
-            map.removeLayer("flight-path-points");
-          }
-          if (map.getSource("flight-path-points")) {
-            map.removeSource("flight-path-points");
-          }
-        } catch (e) {
-          console.warn("Error removing flight paths:", e);
-        }
-      }
-      return;
-    }
-
     // Re-runs when the map loads. isStyleLoaded() is also false while tiles are
     // loading, so it can't be used to tell whether layers can be added.
-    if (!loaded) return;
+    if (!map || !loaded) return;
 
     const addFlightPaths = () => {
       try {
@@ -227,14 +198,10 @@ export default function FlightPaths({
             "line-cap": "round",
           },
           paint: {
-            "line-color": [
-              "case",
-              ["get", "upcoming"],
-              "#f59e0b", // Amber/orange for upcoming flights
-              "#3b82f6", // Blue for regular flights
-            ],
-            "line-width": 3.2,
-            "line-opacity": 0.7,
+            "line-color": themeColor("accent"),
+            "line-width": 1.75,
+            // Fainter until flown
+            "line-opacity": ["case", ["get", "upcoming"], 0.4, 0.8],
           },
         });
 
@@ -249,8 +216,8 @@ export default function FlightPaths({
           },
           filter: ["in", ["get", "key"], ["literal", []]],
           paint: {
-            "line-color": "#ffffff",
-            "line-width": 5,
+            "line-color": themeColor("ink"),
+            "line-width": 3,
             "line-opacity": 1,
           },
         });
@@ -262,15 +229,10 @@ export default function FlightPaths({
           source: "flight-path-points",
           paint: {
             "circle-radius": 4,
-            "circle-color": [
-              "case",
-              ["get", "upcoming"],
-              "#f59e0b", // Amber/orange for upcoming flights
-              "#3b82f6", // Blue for regular flights
-            ],
+            "circle-color": themeColor("accent"),
             "circle-stroke-width": 1.5,
-            "circle-stroke-color": "#ffffff",
-            "circle-opacity": 0.9,
+            "circle-stroke-color": themeColor("bg"),
+            "circle-opacity": 1,
           },
         });
 
@@ -351,7 +313,7 @@ export default function FlightPaths({
     addFlightPaths();
 
     return () => {
-      if (map && loaded) {
+      if (map.getStyle()) {
         try {
           // Remove event listeners
           const handlers = (map as any)._flightPathHandlers;
@@ -394,11 +356,11 @@ export default function FlightPaths({
         y: 0,
       });
     };
-  }, [map, loaded, viewMode, selectedYear]);
+  }, [map, loaded, theme, selectedYear]);
 
   // Update the highlight layer when hovered/selected route changes
   useEffect(() => {
-    if (!map || viewMode !== "flights") return;
+    if (!map) return;
     const keys = [selectedKey, hoveredKey].filter(Boolean) as string[];
     try {
       if (map.getLayer("flight-paths-highlight")) {
@@ -411,11 +373,11 @@ export default function FlightPaths({
     } catch (e) {
       console.warn("Error updating flight highlight:", e);
     }
-  }, [map, viewMode, selectedYear, hoveredKey, selectedKey]);
+  }, [map, loaded, theme, selectedYear, hoveredKey, selectedKey]);
 
   // Fly the camera to the selected route
   useEffect(() => {
-    if (!map || viewMode !== "flights" || !selectedKey) return;
+    if (!map || !selectedKey) return;
     const yearFlights =
       (flightsData as Record<string, any[]>)[selectedYear] || [];
     const flight = yearFlights.find(
@@ -434,19 +396,14 @@ export default function FlightPaths({
       Math.max(origin[1], destination[1]),
     ];
 
-    // On phones the flight panel sits below the map instead of beside it
-    let padding = { top: 120, bottom: 120, left: 120, right: 360 };
-    if (isPhone()) {
-      const height = map.getContainer().clientHeight;
-      const panel =
-        document.getElementById("flight-panel")?.offsetHeight ?? 0;
-      padding = {
-        top: Math.min(130, height * 0.25),
-        bottom: Math.min(panel + 60, height * 0.55),
-        left: 40,
-        right: 40,
-      };
-    }
+    // Keep the route clear of the panel, wherever it is
+    const { clientWidth, clientHeight } = map.getContainer();
+    const container = map.getContainer().getBoundingClientRect();
+    const panel = document.getElementById(PANEL_ID)?.getBoundingClientRect();
+    const gap = Math.min(80, clientWidth * 0.1, clientHeight * 0.1);
+    const padding = { top: gap, bottom: gap, left: gap, right: gap };
+    if (panel && isCompact()) padding.bottom += container.bottom - panel.top;
+    else if (panel) padding.right += container.right - panel.left;
 
     try {
       map.fitBounds([sw, ne], {
@@ -457,13 +414,13 @@ export default function FlightPaths({
     } catch (e) {
       console.warn("Error flying to flight:", e);
     }
-  }, [map, viewMode, selectedYear, selectedKey]);
+  }, [map, selectedYear, selectedKey]);
 
   return (
     <>
       {tooltip.show && tooltip.routes.length > 0 && (
         <div
-          className="pointer-events-none fixed z-2000 rounded-md bg-black/80 px-3 py-1.5 text-sm text-white shadow-lg flex flex-col gap-0.5"
+          className="pointer-events-none fixed z-20 flex flex-col gap-0.5 border bg-bg px-2.5 py-1.5 text-sm font-medium"
           style={{
             left: `${tooltip.x + 10}px`,
             top: `${tooltip.y - 10}px`,
@@ -477,8 +434,6 @@ export default function FlightPaths({
           {tooltip.routes.map((route, index) => (
             <div
               key={`${route.origin}-${route.destination}-${index}`}
-              className="uppercase"
-              style={{ fontFamily: "var(--font-space-mono), monospace" }}
             >
               {route.origin} → {route.destination}
             </div>
