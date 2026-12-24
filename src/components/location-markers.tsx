@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import { X } from "lucide-react";
 import Panel, { PANEL_ID } from "@/components/panel";
+import Photo from "@/components/photo";
 import { useMap } from "@/context/map-context";
 import { cityToImages } from "@/data/city-images";
 import { markersData } from "@/data/travel";
@@ -117,12 +118,11 @@ export default function LocationMarkers({
         className="flex min-h-0 snap-x gap-2 overflow-auto overscroll-contain px-5 pb-5 wide:snap-none wide:flex-col wide:gap-4"
       >
         {images.map((src, index) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Photo
             key={src}
             src={src}
             alt={`${selected}, photo ${index + 1}`}
-            className="h-[28dvh] w-auto max-w-none snap-center border bg-raised wide:h-auto wide:w-full"
+            className="h-[28dvh] snap-center wide:h-auto wide:w-full"
           />
         ))}
         {images.length === 0 && (

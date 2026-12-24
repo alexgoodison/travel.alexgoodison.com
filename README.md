@@ -26,3 +26,13 @@ NEXT_PUBLIC_MAPBOX_STYLE_ID=mapbox://styles/username/style_id
 ```bash
 npm run dev
 ```
+
+## Adding photos
+
+Photos live in `public/travel`. After adding some:
+
+```bash
+npm run placeholders
+```
+
+This saves each photo's size and a tiny blurred preview, shown while the photo loads. Builds do it automatically.
