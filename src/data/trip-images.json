@@ -5,7 +5,8 @@
     "/travel/cork/3.jpeg",
     "/travel/kerry/1.jpeg",
     "/travel/kerry/2.jpeg",
-    "/travel/kerry/3.jpeg"
+    "/travel/kerry/3.jpeg",
+    "/travel/dublin/1.jpeg"
   ],
   "GB": [
     "/travel/london/1.jpeg",
@@ -39,7 +40,8 @@
     "/travel/malaga/3.jpeg",
     "/travel/barcelona/1.jpeg",
     "/travel/barcelona/2.jpeg",
-    "/travel/barcelona/3.jpeg"
+    "/travel/barcelona/3.jpeg",
+    "/travel/asturias/1.jpeg"
   ],
   "IT": [
     "/travel/milan/1.jpeg",
@@ -92,7 +94,9 @@
     "/travel/san francisco/3.jpeg",
     "/travel/st. louis/1.jpeg",
     "/travel/st. louis/2.jpeg",
-    "/travel/st. louis/3.jpeg"
+    "/travel/st. louis/3.jpeg",
+    "/travel/boston/1.jpeg",
+    "/travel/boston/2.jpeg"
   ],
   "AE": [
     "/travel/dubai/1.jpeg",
@@ -114,5 +118,34 @@
   "MA": [],
   "NZ": [
     "/travel/auckland/1.jpeg"
+  ],
+  "GR": [
+    "/travel/athens/1.jpeg",
+    "/travel/santorini/1.jpeg"
+  ],
+  "BE": [
+    "/travel/brussels/1.jpeg"
+  ],
+  "CH": [
+    "/travel/geneva/1.jpeg",
+    "/travel/geneva/2.jpeg",
+    "/travel/geneva/3.jpeg",
+    "/travel/geneva/4.jpeg"
+  ],
+  "PL": [
+    "/travel/warsaw/1.jpeg",
+    "/travel/warsaw/2.jpeg",
+    "/travel/warsaw/3.jpeg"
+  ],
+  "HR": [
+    "/travel/zagreb/1.jpeg",
+    "/travel/zagreb/2.jpeg"
+  ],
+  "MX": [
+    "/travel/cancun/1.jpeg",
+    "/travel/cancun/2.jpeg",
+    "/travel/cancun/3.jpeg",
+    "/travel/cancun/4.jpeg",
+    "/travel/cancun/5.jpeg"
   ]
 }
