@@ -4,8 +4,8 @@ import { toggleTheme } from "@/lib/theme";
 
 const ITEMS = [
   { id: "gallery", label: "Gallery", href: "/" },
-  { id: "scratch-map", label: "Scratch Map", href: "/?view=scratch-map" },
   { id: "flights", label: "Flights", href: "/?view=flights" },
+  { id: "scratch-map", label: "Scratch Map", href: "/?view=scratch-map" },
   { id: "game", label: "Game", href: "/game" },
 ];
 
