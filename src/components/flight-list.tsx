@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Play } from "lucide-react";
 import CollapseButton from "@/components/collapse-button";
 import Panel from "@/components/panel";
+import RouteArrow from "@/components/route-arrow";
 import flightsData from "@/data/flights";
 import { haversineKm } from "@/lib/geo";
 import { useCountUp } from "@/lib/use-count-up";
@@ -151,7 +152,8 @@ export default function FlightList({
                 </span>
                 <span className="flex-1 pb-1">
                   <span className="block text-sm leading-snug tracking-[0.04em] uppercase">
-                    {flight.originName} <span className="text-muted">→</span>{" "}
+                    {flight.originName}
+                    <RouteArrow />
                     {flight.destinationName}
                   </span>
                   {(flight.airline || flight.upcoming) && (

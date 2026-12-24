@@ -16,6 +16,7 @@ import {
   getProjectionView,
   type Projection,
 } from "@/components/map-projection";
+import RouteArrow from "@/components/route-arrow";
 import { useMap } from "@/context/map-context";
 import type { Coordinate } from "@/data/cities";
 import type { Flight } from "@/data/flight";
@@ -581,7 +582,8 @@ export default function FlightTour({
                   )}
                 </p>
                 <p className="mt-1 leading-snug tracking-[0.04em] uppercase">
-                  {flight.originName} <span className="text-muted">→</span>{" "}
+                  {flight.originName}
+                  <RouteArrow />
                   {flight.destinationName}
                 </p>
               </div>
@@ -670,13 +672,19 @@ function Summary({ year, stats, onReplay, onClose }: SummaryProps) {
   const { longest, topAirline, topAirport } = stats;
 
   const facts: (
-    | { label: string; value: string; detail: string; logo?: string }
+    | { label: string; value: React.ReactNode; detail: string; logo?: string }
     | false
     | null
   )[] = [
     {
       label: "Longest flight",
-      value: `${longest.flight.originName} → ${longest.flight.destinationName}`,
+      value: (
+        <span>
+          {longest.flight.originName}
+          <RouteArrow />
+          {longest.flight.destinationName}
+        </span>
+      ),
       detail: `${Math.round(longest.km).toLocaleString()} km`,
     },
     // Only worth saying once something has been repeated

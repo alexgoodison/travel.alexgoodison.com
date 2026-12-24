@@ -6,6 +6,7 @@ import mapboxgl from "mapbox-gl";
 import * as turf from "@turf/turf";
 import flightsData from "@/data/flights";
 import { PANEL_ID } from "@/components/panel";
+import RouteArrow from "@/components/route-arrow";
 import { isCompact } from "@/lib/layout";
 import { themeColor, useTheme } from "@/lib/theme";
 import { flightKey } from "@/components/flight-list";
@@ -504,7 +505,9 @@ export default function FlightPaths({
               className="flex justify-between gap-4"
             >
               <span>
-                {origin} → {destination}
+                {origin}
+                <RouteArrow />
+                {destination}
               </span>
               {count > 1 && (
                 <span className="text-muted tabular-nums">×{count}</span>
