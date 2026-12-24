@@ -37,6 +37,10 @@ npm run placeholders
 
 This saves each photo's size and a tiny blurred preview, shown while the photo loads. Builds do it automatically.
 
+## Adding cities
+
+Add the city to `src/data/cities.ts`. If it's the first in its country, also add the country's flag to `public/flags`, named after its code, like `ie.svg`. They come from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (3x2, MIT).
+
 ## Adding airlines
 
 Add the airline to `src/data/airlines.ts`, and a square logo to `public/airlines`, named after it, like `aer-lingus.webp`.

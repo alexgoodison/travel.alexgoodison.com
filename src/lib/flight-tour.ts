@@ -1,6 +1,7 @@
 import type { Coordinate } from "@/data/cities";
 import type { Flight } from "@/data/flight";
 import { greatCircle, haversineKm, heading } from "@/lib/geo";
+import { rank } from "@/lib/rank";
 
 const STEPS = 128;
 
@@ -50,13 +51,6 @@ function flatProgress(path: Coordinate[]) {
   return lengths.map((length) => length / total);
 }
 
-function mostCommon(names: string[]) {
-  const counts = new Map<string, number>();
-  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
-  const [top] = [...counts].sort((a, b) => b[1] - a[1]);
-  return top ? { name: top[0], count: top[1] } : null;
-}
-
 /** Everything needed to play a year's flights. Needs at least one flight. */
 export function buildTour(flights: Flight[]): Tour {
   let km = 0;
@@ -89,8 +83,9 @@ export function buildTour(flights: Flight[]): Tour {
       airports: new Set(airports).size,
       countries: new Set(flights.map((f) => f.countryCode)).size,
       longest: legs.reduce((a, b) => (b.km > a.km ? b : a)),
-      topAirline: mostCommon(flights.map((f) => f.airline).filter(Boolean)),
-      topAirport: mostCommon(airports)!,
+      topAirline:
+        rank(flights.map((f) => f.airline).filter(Boolean))[0] ?? null,
+      topAirport: rank(airports)[0],
     },
   };
 }

@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Globe, Map } from "lucide-react";
+import AirportCard from "@/components/airport-card";
 import CountriesPanel from "@/components/countries-panel";
 import FlightList from "@/components/flight-list";
 import FlightPaths from "@/components/flight-paths";
@@ -138,6 +139,7 @@ function Flights({
         selectedKey={selectedKey}
         onHoverChange={setHoveredKey}
       />
+      <AirportCard year={selectedYear} />
       <FlightList
         selectedYear={selectedYear}
         onYearChange={(year) => {

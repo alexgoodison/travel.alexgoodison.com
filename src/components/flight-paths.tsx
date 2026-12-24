@@ -6,6 +6,7 @@ import mapboxgl from "mapbox-gl";
 import * as turf from "@turf/turf";
 import flightsData from "@/data/flights";
 import { PANEL_ID } from "@/components/panel";
+import { AIRPORTS_LAYER } from "@/components/airport-card";
 import RouteArrow from "@/components/route-arrow";
 import { isCompact } from "@/lib/layout";
 import { themeColor, useTheme } from "@/lib/theme";
@@ -281,6 +282,16 @@ export default function FlightPaths({
 
         const handlePathMouseMove = (e: mapboxgl.MapLayerMouseEvent) => {
           if (!e.features || e.features.length === 0) return;
+
+          // Airports have their own card, and lots of routes meet at them
+          if (
+            map.getLayer(AIRPORTS_LAYER) &&
+            map.queryRenderedFeatures(e.point, { layers: [AIRPORTS_LAYER] })
+              .length > 0
+          ) {
+            handlePathMouseLeave();
+            return;
+          }
 
           // Lines close together are all under the cursor, so find the closest
           let closest = "";
