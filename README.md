@@ -36,3 +36,7 @@ npm run placeholders
 ```
 
 This saves each photo's size and a tiny blurred preview, shown while the photo loads. Builds do it automatically.
+
+## Adding airlines
+
+Add the airline to `src/data/airlines.ts`, and a square logo to `public/airlines`, named after it, like `aer-lingus.webp`.

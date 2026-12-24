@@ -11,6 +11,7 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
+import AirlineLogo from "@/components/airline-logo";
 import {
   getProjectionView,
   type Projection,
@@ -562,8 +563,16 @@ export default function FlightTour({
       >
         {step !== INTRO && (
           <>
-            <div className="flex items-start justify-between gap-4 px-5 pt-3.5 pb-3 font-mono">
-              <div className="min-w-0">
+            <div className="flex items-start gap-4 px-5 pt-3.5 pb-3 font-mono">
+              {flight.airline && (
+                <AirlineLogo
+                  // Never shows the last airline's logo while this one loads
+                  key={flight.airline}
+                  airline={flight.airline}
+                  className="mt-0.5 size-10"
+                />
+              )}
+              <div className="min-w-0 flex-1">
                 <p className="label flex items-center gap-2 tracking-[0.12em] uppercase tabular-nums">
                   <Plane aria-hidden="true" className="size-3.5 -rotate-45" />
                   {step + 1} of {legs.length}
@@ -660,7 +669,11 @@ function Summary({ year, stats, onReplay, onClose }: SummaryProps) {
   const laps = stats.km / EARTH_CIRCUMFERENCE_KM;
   const { longest, topAirline, topAirport } = stats;
 
-  const facts = [
+  const facts: (
+    | { label: string; value: string; detail: string; logo?: string }
+    | false
+    | null
+  )[] = [
     {
       label: "Longest flight",
       value: `${longest.flight.originName} → ${longest.flight.destinationName}`,
@@ -671,6 +684,7 @@ function Summary({ year, stats, onReplay, onClose }: SummaryProps) {
       topAirline.count > 1 && {
         label: "Most flown airline",
         value: topAirline.name,
+        logo: topAirline.name,
         detail: `${topAirline.count} flights`,
       },
     topAirport.count > 1 && {
@@ -678,7 +692,7 @@ function Summary({ year, stats, onReplay, onClose }: SummaryProps) {
       value: topAirport.name,
       detail: `${topAirport.count} take-offs and landings`,
     },
-  ].filter((fact) => !!fact);
+  ];
 
   return (
     <section
@@ -709,15 +723,20 @@ function Summary({ year, stats, onReplay, onClose }: SummaryProps) {
       </dl>
 
       <dl className="mt-3 space-y-2.5 wide:mt-4 wide:space-y-4">
-        {facts.map(({ label, value, detail }) => (
-          <div key={label}>
-            <dt className="label">{label}</dt>
-            <dd className="flex flex-wrap items-baseline justify-between gap-x-3 leading-snug font-medium">
-              {value}{" "}
-              <span className="text-sm font-normal text-muted">{detail}</span>
-            </dd>
-          </div>
-        ))}
+        {facts
+          .filter((fact) => !!fact)
+          .map(({ label, value, detail, logo }) => (
+            <div key={label}>
+              <dt className="label">{label}</dt>
+              <dd className="flex flex-wrap items-center justify-between gap-x-3 leading-snug font-medium">
+                <span className="flex items-center gap-2">
+                  {logo && <AirlineLogo airline={logo} className="size-6" />}
+                  {value}
+                </span>{" "}
+                <span className="text-sm font-normal text-muted">{detail}</span>
+              </dd>
+            </div>
+          ))}
       </dl>
 
       <div className="mt-4 flex gap-2 wide:mt-6">
