@@ -2,12 +2,34 @@
 
 import { useEffect, useState } from "react";
 import { useMap } from "@/context/map-context";
+import mapboxgl from "mapbox-gl";
 import * as turf from "@turf/turf";
 import flightsData from "@/data/flights";
 import { PANEL_ID } from "@/components/panel";
 import { isCompact } from "@/lib/layout";
 import { themeColor, useTheme } from "@/lib/theme";
 import { flightKey } from "@/components/flight-list";
+
+/**
+ * How far a point is from a line, in Mercator units. These match distances on
+ * screen, but aren't fooled by the far side of the globe.
+ */
+function distanceToPath(point: mapboxgl.LngLat, path: [number, number][]) {
+  const p = mapboxgl.MercatorCoordinate.fromLngLat(point.wrap());
+  const points = path.map((c) => mapboxgl.MercatorCoordinate.fromLngLat(c));
+  let closest = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]];
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const along = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy);
+    const t = Math.min(Math.max(along || 0, 0), 1);
+    closest = Math.min(
+      closest,
+      Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy),
+    );
+  }
+  return closest;
+}
 
 type FlightPathsProps = {
   selectedYear: string;
@@ -26,7 +48,7 @@ export default function FlightPaths({
   const theme = useTheme();
   const [tooltip, setTooltip] = useState<{
     show: boolean;
-    routes: { origin: string; destination: string }[];
+    routes: { origin: string; destination: string; count: number }[];
     x: number;
     y: number;
   }>({
@@ -242,10 +264,41 @@ export default function FlightPaths({
           flightPaths.map((p, i) => [p.key, i]),
         );
 
+        // Flights between the same two airports share a line, either way round
+        const pathByAirports = new Map<string, [number, number][]>();
+        const airportsOf = (origin: string, destination: string) =>
+          [origin, destination].sort().join("__");
+        for (const { properties, geometry } of features) {
+          const airports = airportsOf(
+            properties.origin,
+            properties.destination,
+          );
+          if (!pathByAirports.has(airports)) {
+            pathByAirports.set(airports, geometry.coordinates);
+          }
+        }
+
         const handlePathMouseMove = (e: mapboxgl.MapLayerMouseEvent) => {
           if (!e.features || e.features.length === 0) return;
 
-          // Collect every flight under the cursor (reversed routes overlap),
+          // Lines close together are all under the cursor, so find the closest
+          let closest = "";
+          let closestDistance = Infinity;
+          const nearby = new Set(
+            e.features.map(({ properties }) =>
+              airportsOf(properties?.origin, properties?.destination),
+            ),
+          );
+          for (const airports of nearby) {
+            const path = pathByAirports.get(airports);
+            const distance = path ? distanceToPath(e.lngLat, path) : Infinity;
+            if (distance < closestDistance) {
+              closest = airports;
+              closestDistance = distance;
+            }
+          }
+
+          // Collect every flight on that line (reversed routes overlap),
           // deduping by key so each journey appears once.
           const seen = new Set<string>();
           const routes: {
@@ -254,6 +307,8 @@ export default function FlightPaths({
             key: string;
           }[] = [];
           for (const feature of e.features) {
+            const { origin, destination } = feature.properties ?? {};
+            if (airportsOf(origin, destination) !== closest) continue;
             const key = (feature.properties?.key as string) || "";
             if (key) {
               if (seen.has(key)) continue;
@@ -273,10 +328,22 @@ export default function FlightPaths({
               (orderByKey.get(b.key) ?? Infinity),
           );
 
+          // One line per route, counting the times it was flown that way
+          const grouped = new Map<
+            string,
+            { origin: string; destination: string; count: number }
+          >();
+          for (const { origin, destination } of routes) {
+            const id = `${origin}__${destination}`;
+            const group = grouped.get(id);
+            if (group) group.count += 1;
+            else grouped.set(id, { origin, destination, count: 1 });
+          }
+
           const canvasRect = map.getCanvasContainer().getBoundingClientRect();
           setTooltip({
             show: true,
-            routes,
+            routes: [...grouped.values()],
             x: e.point.x + canvasRect.left,
             y: e.point.y + canvasRect.top,
           });
@@ -431,11 +498,17 @@ export default function FlightPaths({
                 : "translateY(-100%)",
           }}
         >
-          {tooltip.routes.map((route, index) => (
+          {tooltip.routes.map(({ origin, destination, count }) => (
             <div
-              key={`${route.origin}-${route.destination}-${index}`}
+              key={`${origin}__${destination}`}
+              className="flex justify-between gap-4"
             >
-              {route.origin} → {route.destination}
+              <span>
+                {origin} → {destination}
+              </span>
+              {count > 1 && (
+                <span className="text-muted tabular-nums">×{count}</span>
+              )}
             </div>
           ))}
         </div>
