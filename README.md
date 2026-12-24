@@ -6,7 +6,7 @@ An interactive travel visualization built with Next.js and Mapbox GL JS.
 
 - **Gallery**: View travel locations with images
 - **Scratch Map**: Highlight visited countries
-- **Flights**: Visualize flight paths by year
+- **Flights**: Visualize flight paths by year, or play a tour of the year on the globe
 - **Game**: Guess countries from their borders
 
 ## Setup

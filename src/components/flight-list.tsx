@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Play } from "lucide-react";
 import CollapseButton from "@/components/collapse-button";
 import Panel from "@/components/panel";
 import flightsData from "@/data/flights";
+import { haversineKm } from "@/lib/geo";
 import { useCountUp } from "@/lib/use-count-up";
 
 type Flight = {
@@ -18,20 +20,6 @@ type Flight = {
 const FLIGHTS = flightsData as Record<string, Flight[]>;
 const YEARS = Object.keys(FLIGHTS).sort((a, b) => b.localeCompare(a));
 
-// Great-circle distance in km between two [lng, lat] points.
-function haversineKm(a: [number, number], b: [number, number]) {
-  const R = 6371;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(b[1] - a[1]);
-  const dLng = toRad(b[0] - a[0]);
-  const lat1 = toRad(a[1]);
-  const lat2 = toRad(b[1]);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
 type FlightListProps = {
   selectedYear: string;
   onYearChange: (year: string) => void;
@@ -39,6 +27,8 @@ type FlightListProps = {
   selectedKey: string | null;
   onHover: (key: string | null) => void;
   onSelect: (key: string) => void;
+  /** Starts the tour of the selected year */
+  onPlay: () => void;
 };
 
 // Array order is chronological, so the index uniquely and stably identifies
@@ -57,6 +47,7 @@ export default function FlightList({
   selectedKey,
   onHover,
   onSelect,
+  onPlay,
 }: FlightListProps) {
   const flights = useMemo(() => FLIGHTS[selectedYear] || [], [selectedYear]);
   const totalKm = useMemo(
@@ -99,12 +90,22 @@ export default function FlightList({
         </>
       }
       footer={
-        <p className="flex items-center justify-between gap-6 font-mono text-sm tabular-nums">
-          <span className="label tracking-[0.12em] uppercase">
-            Distance flown
-          </span>
-          {displayKm.toLocaleString()} km
-        </p>
+        <>
+          <p className="flex items-center justify-between gap-6 font-mono text-sm tabular-nums">
+            <span className="label tracking-[0.12em] uppercase">
+              Distance flown
+            </span>
+            {displayKm.toLocaleString()} km
+          </p>
+          <button
+            type="button"
+            onClick={onPlay}
+            className="mt-2 mb-1 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-accent font-medium text-bg hover:opacity-90"
+          >
+            <Play aria-hidden="true" className="size-4 fill-current" />
+            Play {selectedYear} in review
+          </button>
+        </>
       }
     >
       <ol
