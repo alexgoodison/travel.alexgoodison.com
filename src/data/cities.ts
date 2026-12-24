@@ -53,6 +53,11 @@ export const cities = {
   "Warsaw Modlin": { coordinates: [20.6518, 52.4511], countryCode: "PL" },
   "Warsaw Chopin": { coordinates: [20.9671, 52.1657], countryCode: "PL" },
   Geneva: { coordinates: [6.109, 46.2381], countryCode: "CH" },
+  "Paris Beauvais": { coordinates: [2.1128, 49.4544], countryCode: "FR" },
+  Munich: { coordinates: [11.7861, 48.3538], countryCode: "DE" },
+  Dubai: { coordinates: [55.3657, 25.2532], countryCode: "AE" },
+  Sydney: { coordinates: [151.1753, -33.9399], countryCode: "AU" },
+  Auckland: { coordinates: [174.785, -37.0082], countryCode: "NZ" },
 } satisfies Record<string, City>;
 
 export type CityName = keyof typeof cities;

@@ -2,6 +2,27 @@ import { Flight } from "./flight";
 import { airlines } from "./airlines";
 
 const flights: Record<string, Flight[]> = {
+  "2015": [
+    new Flight("Shannon", "Paris Beauvais", airlines.Ryanair),
+    new Flight("Paris Beauvais", "Shannon", airlines.Ryanair),
+  ],
+  "2017": [
+    new Flight("Dublin", "Munich", airlines.Lufthansa),
+    new Flight("Munich", "Dublin", airlines.Lufthansa),
+  ],
+  "2018": [
+    new Flight("Dublin", "Dubai", airlines.Emirates),
+    new Flight("Dubai", "Sydney", airlines.Emirates),
+    new Flight("Sydney", "Auckland", airlines.Qantas),
+    new Flight("Auckland", "Dubai", airlines.Emirates),
+    new Flight("Dubai", "Dublin", airlines.Emirates),
+  ],
+  "2019": [
+    new Flight("Dublin", "Munich", airlines.Lufthansa),
+    new Flight("Munich", "Dublin", airlines.Ryanair),
+    new Flight("Cork", "Amsterdam", airlines.AerLingus),
+    new Flight("Amsterdam", "Cork", airlines.AerLingus),
+  ],
   "2021": [
     new Flight("Dublin", "Vienna", airlines.Ryanair),
     new Flight("Vienna", "Dublin", airlines.Ryanair),
