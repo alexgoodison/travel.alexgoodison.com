@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks commits containing images with metadata such as GPS positions.
+exec node scripts/strip-image-metadata.mjs --check
